@@ -1,0 +1,51 @@
+{
+  "app": {
+    "name": "WaselFlow",
+    "tagline": "Clients, catalogue et commandes de votre entreprise"
+  },
+  "nav": {
+    "home": "Accueil",
+    "customers": "Clients"
+  },
+  "auth": {
+    "login": "Se connecter",
+    "logout": "Se déconnecter",
+    "notConfigured": "L'authentification n'est pas encore configurée. Renseignez oidcAuthority et oidcClientId (voir docs/MANUAL_SETUP.md).",
+    "signedInAs": "Connecté : {{name}}"
+  },
+  "language": {
+    "label": "Langue",
+    "fr": "Français",
+    "ar": "العربية"
+  },
+  "home": {
+    "welcome": "Bienvenue sur WaselFlow",
+    "intro": "Gérez vos clients, votre catalogue et vos commandes de vente."
+  },
+  "customers": {
+    "title": "Clients",
+    "search": "Rechercher (nom, e-mail, ICE, téléphone)",
+    "empty": "Aucun client pour le moment.",
+    "name": "Nom",
+    "type": "Type",
+    "city": "Ville",
+    "status": "Statut",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "COMPANY": "Entreprise",
+    "INDIVIDUAL": "Particulier",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {{page}} / {{total}}"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Réessayez.",
+    "unauthorized": "Votre session a expiré. Reconnectez-vous.",
+    "forbidden": "Vous n'avez pas les droits nécessaires.",
+    "not_found": "Élément introuvable.",
+    "validation_failed": "Certaines valeurs sont invalides."
+  },
+  "common": {
+    "loading": "Chargement…"
+  }
+}
