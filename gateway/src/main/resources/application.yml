@@ -1,0 +1,55 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # /api/core/customers -> business-core /api/customers, etc.
+          routes:
+            - id: business-core
+              uri: ${BUSINESS_CORE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/core/**
+              filters:
+                - RewritePath=/api/core/(?<segment>.*), /api/$\{segment}
+            - id: finance
+              uri: ${FINANCE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/finance/**
+              filters:
+                - RewritePath=/api/finance/(?<segment>.*), /api/$\{segment}
+            - id: network
+              uri: ${NETWORK_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/network/**
+              filters:
+                - RewritePath=/api/network/(?<segment>.*), /api/$\{segment}
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 30s
+  # ---- MANUAL SETUP (docs/MANUAL_SETUP.md, section Keycloak) ----
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+
+waselflow:
+  security:
+    audience: ${KEYCLOAK_AUDIENCE:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

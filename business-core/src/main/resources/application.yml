@@ -1,0 +1,50 @@
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+spring:
+  application:
+    name: business-core
+  datasource:
+    url: ${CORE_DB_URL:jdbc:postgresql://localhost:5432/core_db}
+    username: ${CORE_DB_USER:core_user}
+    password: ${CORE_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/common,classpath:db/migration
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+  # ---- MANUAL SETUP (docs/MANUAL_SETUP.md, section Keycloak) ----
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+  # ---- MANUAL SETUP (docs/MANUAL_SETUP.md, section Kafka) ----
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+waselflow:
+  security:
+    audience: ${KEYCLOAK_AUDIENCE:}
+  topics:
+    customers: ${KAFKA_TOPIC_CORE_CUSTOMERS:waselflow.core.customers.v1}
+    orders: ${KAFKA_TOPIC_CORE_ORDERS:waselflow.core.orders.v1}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

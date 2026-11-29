@@ -1,0 +1,207 @@
+# Local MVP stack:  cp .env.example .env  (fill the MANUAL SETUP values)  then  docker compose up --build
+name: waselflow
+
+x-service-env: &service-env
+  # ---- MANUAL SETUP: Keycloak (docs/MANUAL_SETUP.md) ----
+  # Not ":?"-required so that keycloak/postgres can be started alone before the realm exists;
+  # services refuse to start with an explicit message while these are empty.
+  KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-}
+  KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-}
+  KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-}
+  # ---- MANUAL SETUP: Kafka (docs/MANUAL_SETUP.md) ----
+  KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-}
+
+x-java-service: &java-service
+  build:
+    context: .
+    dockerfile: docker/service.Dockerfile
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    kafka-init:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?set CORE_DB_PASSWORD in .env}
+      FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD:?set FINANCE_DB_PASSWORD in .env}
+      NETWORK_DB_PASSWORD: ${NETWORK_DB_PASSWORD:?set NETWORK_DB_PASSWORD in .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "${KAFKA_HOST_PORT:-9094}:9094"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+
+  # Creates the topics listed in docs/MANUAL_SETUP.md (idempotent), then exits.
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/scripts/create-topics.sh"]
+    environment:
+      KAFKA_ADMIN_BOOTSTRAP: kafka:9092
+    volumes:
+      - ./docker/kafka/create-topics.sh:/scripts/create-topics.sh:ro
+    restart: "no"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: start-dev
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
+      KC_DB_USERNAME: keycloak_user
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      # tokens are issued as http://localhost:8180/realms/<realm> for browser and services alike
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_HOST_PORT:-8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_HOST_PORT:-8180}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  business-core:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        MODULE: business-core
+    environment:
+      <<: *service-env
+      CORE_DB_URL: jdbc:postgresql://postgres:5432/core_db
+      CORE_DB_USER: core_user
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD}
+    ports:
+      - "${CORE_HOST_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  finance:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        MODULE: finance
+    environment:
+      <<: *service-env
+      FINANCE_DB_URL: jdbc:postgresql://postgres:5432/finance_db
+      FINANCE_DB_USER: finance_user
+      FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD}
+    ports:
+      - "${FINANCE_HOST_PORT:-8082}:8082"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  network:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        MODULE: network
+    environment:
+      <<: *service-env
+      NETWORK_DB_URL: jdbc:postgresql://postgres:5432/network_db
+      NETWORK_DB_USER: network_user
+      NETWORK_DB_PASSWORD: ${NETWORK_DB_PASSWORD}
+    ports:
+      - "${NETWORK_HOST_PORT:-8083}:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        MODULE: gateway
+    restart: unless-stopped
+    environment:
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-}
+      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-}
+      BUSINESS_CORE_URL: http://business-core:8081
+      FINANCE_URL: http://finance:8082
+      NETWORK_URL: http://network:8083
+    ports:
+      - "${GATEWAY_HOST_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  web:
+    build:
+      context: ./web
+    restart: unless-stopped
+    environment:
+      # ---- MANUAL SETUP: Keycloak public client (docs/MANUAL_SETUP.md) ----
+      OIDC_AUTHORITY: ${OIDC_AUTHORITY:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+    ports:
+      - "${WEB_HOST_PORT:-3000}:80"
+    depends_on:
+      - gateway
+
+volumes:
+  postgres-data:
+  kafka-data:

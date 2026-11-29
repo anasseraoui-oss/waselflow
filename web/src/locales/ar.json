@@ -1,0 +1,51 @@
+{
+  "app": {
+    "name": "واصل فلو",
+    "tagline": "زبناء مقاولتك وكتالوجها وطلبياتها"
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "customers": "الزبناء"
+  },
+  "auth": {
+    "login": "تسجيل الدخول",
+    "logout": "تسجيل الخروج",
+    "notConfigured": "لم يتم إعداد المصادقة بعد. يرجى تحديد oidcAuthority و oidcClientId (انظر docs/MANUAL_SETUP.md).",
+    "signedInAs": "متصل: {{name}}"
+  },
+  "language": {
+    "label": "اللغة",
+    "fr": "Français",
+    "ar": "العربية"
+  },
+  "home": {
+    "welcome": "مرحبا بكم في واصل فلو",
+    "intro": "قم بإدارة زبنائك وكتالوجك وطلبيات البيع."
+  },
+  "customers": {
+    "title": "الزبناء",
+    "search": "بحث (الاسم، البريد الإلكتروني، ICE، الهاتف)",
+    "empty": "لا يوجد زبناء حاليا.",
+    "name": "الاسم",
+    "type": "النوع",
+    "city": "المدينة",
+    "status": "الحالة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "COMPANY": "مقاولة",
+    "INDIVIDUAL": "شخص ذاتي",
+    "previous": "السابق",
+    "next": "التالي",
+    "page": "الصفحة {{page}} / {{total}}"
+  },
+  "errors": {
+    "generic": "حدث خطأ. يرجى المحاولة مرة أخرى.",
+    "unauthorized": "انتهت صلاحية الجلسة. يرجى تسجيل الدخول من جديد.",
+    "forbidden": "ليست لديك الصلاحيات اللازمة.",
+    "not_found": "العنصر غير موجود.",
+    "validation_failed": "بعض القيم غير صالحة."
+  },
+  "common": {
+    "loading": "جار التحميل…"
+  }
+}
