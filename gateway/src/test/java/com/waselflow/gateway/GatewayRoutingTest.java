@@ -33,7 +33,7 @@ class GatewayRoutingTest {
         registry.add("BUSINESS_CORE_URL", () -> url);
         registry.add("FINANCE_URL", () -> url);
         registry.add("NETWORK_URL", () -> url);
-        registry.add("KEYCLOAK_ISSUER_URI", () -> "");
+        registry.add("KEYCLOAK_ISSUER_URI", () -> "http://issuer.test/realms/test");
         registry.add("KEYCLOAK_JWK_SET_URI", () -> "http://localhost:1/certs");
     }
 

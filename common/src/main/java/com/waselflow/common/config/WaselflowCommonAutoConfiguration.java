@@ -12,7 +12,9 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import java.time.Clock;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.kafka.KafkaConnectionDetails;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -67,7 +69,13 @@ public class WaselflowCommonAutoConfiguration {
     @ConditionalOnBean({JdbcTemplate.class, KafkaTemplate.class, TransactionTemplate.class})
     @ConditionalOnProperty(prefix = "waselflow.outbox", name = "enabled", havingValue = "true", matchIfMissing = true)
     public OutboxPublisher outboxPublisher(JdbcTemplate jdbc, KafkaTemplate<String, String> kafka,
-                                           TransactionTemplate tx, OutboxProperties properties, Clock clock) {
+                                           TransactionTemplate tx, OutboxProperties properties, Clock clock,
+                                           KafkaConnectionDetails kafkaConnection) {
+        List<String> servers = kafkaConnection.getBootstrapServers();
+        if (servers == null || servers.stream().allMatch(s -> s == null || s.isBlank())) {
+            throw new IllegalStateException("KAFKA_BOOTSTRAP_SERVERS (spring.kafka.bootstrap-servers) must be set "
+                    + "(see docs/MANUAL_SETUP.md)");
+        }
         return new OutboxPublisher(jdbc, kafka, tx, properties, clock);
     }
 

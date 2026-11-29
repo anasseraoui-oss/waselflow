@@ -92,18 +92,16 @@ public class WaselflowSecurityAutoConfiguration {
     public JwtDecoder jwtDecoder(OAuth2ResourceServerProperties resourceServer,
                                  WaselflowSecurityProperties security) {
         String jwkSetUri = resourceServer.getJwt().getJwkSetUri();
-        if (!StringUtils.hasText(jwkSetUri)) {
-            throw new IllegalStateException(
-                    "spring.security.oauth2.resourceserver.jwt.jwk-set-uri must be set (see docs/MANUAL_SETUP.md)");
+        String issuer = resourceServer.getJwt().getIssuerUri();
+        if (!StringUtils.hasText(jwkSetUri) || !StringUtils.hasText(issuer)) {
+            throw new IllegalStateException("KEYCLOAK_ISSUER_URI and KEYCLOAK_JWK_SET_URI must be set "
+                    + "(spring.security.oauth2.resourceserver.jwt.issuer-uri / jwk-set-uri, see docs/MANUAL_SETUP.md)");
         }
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
 
         List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
         validators.add(new JwtTimestampValidator());
-        String issuer = resourceServer.getJwt().getIssuerUri();
-        if (StringUtils.hasText(issuer)) {
-            validators.add(new JwtIssuerValidator(issuer));
-        }
+        validators.add(new JwtIssuerValidator(issuer));
         validators.add(new TenantClaimValidator());
         if (StringUtils.hasText(security.audience())) {
             validators.add(new AudienceValidator(security.audience()));

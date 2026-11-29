@@ -6,7 +6,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ""
+          issuer-uri: http://issuer.test/realms/test
           # never contacted: MockMvc injects already-authenticated JWTs
           jwk-set-uri: http://localhost:1/certs
   kafka:
