@@ -1,0 +1,16 @@
+# Integration tests: datasource and Kafka come from Testcontainers (@ServiceConnection).
+spring:
+  datasource:
+    password: test
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ""
+          # never contacted: MockMvc injects already-authenticated JWTs
+          jwk-set-uri: http://localhost:1/certs
+  kafka:
+    bootstrap-servers: localhost:1
+waselflow:
+  outbox:
+    poll-interval-ms: 200
