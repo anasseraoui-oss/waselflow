@@ -1,0 +1,2 @@
+com.waselflow.common.security.WaselflowSecurityAutoConfiguration
+com.waselflow.common.config.WaselflowCommonAutoConfiguration

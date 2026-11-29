@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: common-test
+  flyway:
+    locations: classpath:db/common
+  jpa:
+    open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # never contacted: MockMvc injects already-authenticated JWTs
+          jwk-set-uri: http://localhost:1/certs
+waselflow:
+  outbox:
+    poll-interval-ms: 200
